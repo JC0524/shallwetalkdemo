@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Shall We Talk">
+    <meta name="theme-color" content="#FAF8F3">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F7E7C4'/%3E%3Cpath d='M32 50V26M32 34c-9 0-15-5.5-15-13.5 9 0 15 5.5 15 13.5zM32 29c9 0 15-5.5 15-13.5-9 0-15 5.5-15 13.5zM21 50h22' stroke='%233A3832' stroke-width='3.5' stroke-linecap='round' stroke-linejoin="round' fill='none'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23F7E7C4'/%3E%3Cpath d='M90 138V74M90 95c-24 0-40-15-40-36 24 0 40 15 40 36zM90 81c24 0 40-15 40-36-24 0-40 15-40 36zM60 138h60' stroke='%233A3832' stroke-width='8' stroke-linecap="round" stroke-linejoin="round' fill='none'/%3E%3C/svg%3E">
+    <title>Shall We Talk</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Lora + Noto Serif TC + LXGW WenKai TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        wenkai: ['"LXGW WenKai TC"', '"Noto Serif TC"', 'serif'],
+                        brand: ['"Lora"', '"Noto Serif TC"', 'serif'],
+                    },
+                    colors: {
+                        canvas: 'var(--bg-canvas)',
+                        cardSand: 'var(--card-sand)',
+                        cardIvory: 'var(--card-ivory)',
+                        cardWarm: 'var(--card-warm)',
+                        sageSoft: 'var(--sage-soft)',
+                        ink: 'var(--text-ink)',
+                        mutedInk: 'var(--text-muted)',
+                        borderWarm: 'var(--border-warm)',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-canvas: #FAF8F3;
+            --card-sand: #F7E7C4;
+            --card-ivory: #FFFDF9;
+            --card-warm: #F4B97B;
+            --sage-soft: #E3ECE4;
+            --text-ink: #3A3832;
+            --text-muted: #78746A;
+            --border-warm: #5C584E;
+            --shadow-edge: #5C584E;
+            --shadow-drop: rgba(58, 56, 50, 0.06);
+            --backdrop-bg: rgba(250, 248, 243, 0.86);
+        }
+
+        /* Bedtime / Evening Warm Mode (夜燈護眼模式) */
+        html.bedtime-mode {
+            --bg-canvas: #1D1A16;
+            --card-sand: #352E24;
+            --card-ivory: #27221B;
+            --card-warm: #573E26;
+            --sage-soft: #262E27;
+            --text-ink: #F2E7D5;
+            --text-muted: #B6A893;
+            --border-warm: #8F7C62;
+            --shadow-edge: #120F0C;
+            --shadow-drop: rgba(0, 0, 0, 0.35);
+            --backdrop-bg: rgba(29, 26, 22, 0.88);
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-canvas);
+            color: var(--text-ink);
+            transition: background-color 0.4s ease, color 0.4s ease;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+
+        .perspective-stage {
+            perspective: 1400px;
+        }
+
+        .grid-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.35s ease,
+                        border-color 0.35s ease;
+            box-shadow: 0 3px 0 var(--shadow-edge), 0 8px 18px var(--shadow-drop);
+        }
+
+        @media (hover: hover) {
+            .grid-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 5px 0 var(--shadow-edge), 0 14px 26px rgba(58, 56, 50, 0.14);
+            }
+        }
+
+        .grid-card:active {
+            transform: scale(0.96);
+            box-shadow: 0 1px 0 var(--shadow-edge);
+        }
+
+        .card-label {
+            font-size: clamp(0.84rem, 2.35vw, 1.25rem);
+        }
+
+        .card-icon svg {
+            width: clamp(1.75rem, 4.2vw, 2.65rem);
+            height: clamp(1.75rem, 4.2vw, 2.65rem);
+            animation: iconFloat 5.5s ease-in-out infinite;
+        }
+
+        .prompt-text {
+            font-size: clamp(1.35rem, 4.2vw, 2.15rem);
+            line-height: 1.72;
+        }
+
+        .prompt-exercise-title {
+            font-size: clamp(1.45rem, 4.6vw, 2.3rem);
+            line-height: 1.5;
+        }
+
+        .prompt-exercise-body {
+            font-size: clamp(1.18rem, 3.5vw, 1.75rem);
+            line-height: 1.82;
+        }
+
+        /* Gentle 7-second breathing pulse for center mindfulness card */
+        @keyframes mindfulBreath {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 3px 0 var(--shadow-edge), 0 8px 18px var(--shadow-drop);
+            }
+            50% {
+                transform: scale(1.022);
+                box-shadow: 0 5px 0 var(--shadow-edge), 0 14px 28px rgba(232, 168, 107, 0.22);
+            }
+        }
+
+        .center-breathing-card {
+            animation: mindfulBreath 7s ease-in-out infinite;
+        }
+
+        .center-breathing-card:hover {
+            animation-play-state: paused;
+        }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2.5px); }
+        }
+
+        @keyframes cardEntrance {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .animate-card-enter {
+            animation: cardEntrance 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+
+        .grid-wrapper {
+            width: 100%;
+            max-width: min(92vw, 68vh, 660px);
+            aspect-ratio: 1 / 1;
+        }
+
+        .detail-card-shell {
+            box-shadow: 0 5px 0 var(--shadow-edge), 0 22px 46px rgba(0, 0, 0, 0.16);
+            transform-style: preserve-3d;
+            will-change: transform, opacity;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        @keyframes ambientDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(6px, -8px) scale(1.03); }
+        }
+
+        .organic-blob {
+            animation: ambientDrift 12s ease-in-out infinite;
+        }
+
+        /* 8-second inhale/exhale pacing ring for 靜觀小練習 */
+        @keyframes breathingGuide {
+            0%, 100% {
+                transform: scale(0.84);
+                opacity: 0.35;
+            }
+            45%, 55% {
+                transform: scale(1.16);
+                opacity: 0.85;
+            }
+        }
+
+        @keyframes breathingOuterRipple {
+            0%, 100% {
+                transform: scale(0.9);
+                opacity: 0.15;
+            }
+            50% {
+                transform: scale(1.28);
+                opacity: 0.45;
+            }
+        }
+
+        @keyframes gentleOrbit {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .breathing-ring-active {
+            animation: breathingGuide 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        .breathing-ripple-active {
+            animation: breathingOuterRipple 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        .breathing-orbit-active {
+            animation: gentleOrbit 30s linear forwards;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col items-center justify-between bg-canvas relative select-none">
+
+    <!-- Soft Mindful Daddy Organic Background Accents -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+        <div class="organic-blob absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-sageSoft/55 blur-3xl"></div>
+        <div class="organic-blob absolute -bottom-28 -right-20 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-cardSand/50 blur-3xl" style="animation-delay: -5s;"></div>
+    </div>
+
+    <!-- Minimalist Top Brand Header -->
+    <header class="relative z-10 w-full pt-3.5 sm:pt-5 pb-1 px-4 flex flex-col items-center justify-center gap-1.5 shrink-0">
+        <!-- Subtle Top-Right Audio Toggle -->
+        <button id="soundToggleBtn" type="button" aria-label="切換靜觀音效" title="切換靜觀音效"
+            class="absolute right-4 sm:right-6 top-3.5 sm:top-5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-cardIvory/85 hover:bg-cardSand/60 border border-borderWarm/40 text-mutedInk hover:text-ink flex items-center justify-center shadow-[0_1.5px_0_rgba(92,88,78,0.4)] transition-all active:scale-90 cursor-pointer">
+            <svg id="soundOnIcon" class="w-4 h-4 sm:w-4.5 sm:h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="soundOffIcon" class="hidden w-4 h-4 sm:w-4.5 sm:h-4.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+        </button>
+
+        <div class="inline-flex items-center justify-center">
+            <h1 class="font-brand text-xl sm:text-2xl md:text-[26px] font-bold tracking-wide text-ink">
+                Shall We Talk
+            </h1>
+        </div>
+        <p class="font-serif text-lg sm:text-xl md:text-2xl font-bold tracking-[0.18em] text-ink -mt-0.5 select-none">
+            親子對話
+        </p>
+        <a href="https://www.mindfuldaddy.hk/" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-cardIvory/90 hover:bg-cardSand/70 border border-borderWarm/45 text-[11px] sm:text-xs font-serif font-medium tracking-wider text-mutedInk hover:text-ink shadow-[0_1.5px_0_rgba(92,88,78,0.45)] transition-all active:scale-95">
+            <span aria-hidden="true">🌿</span>
+            <span>更多資源 · mindfuldaddy.hk</span>
+            <svg class="w-3 h-3 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7"/>
+                <path d="M8 7h9v9"/>
+            </svg>
+        </a>
+    </header>
+
+    <!-- Main Interactive Stage (Adapts cleanly to Phone & Tablet) -->
+    <main class="relative z-10 flex-1 w-full max-w-4xl px-4 sm:px-8 flex items-center justify-center perspective-stage overflow-hidden">
+
+        <!-- VIEW 1: 3x3 Category Grid (Layout "1") -->
+        <section id="gridView" aria-label="Mindful Categories" class="w-full h-full flex items-center justify-center transition-opacity duration-200">
+            <div id="categoryGrid" class="grid-wrapper grid grid-cols-3 grid-rows-3 gap-2.5 sm:gap-4 md:gap-5">
+                <!-- 9 Category Cards injected via JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: Expanded Detail Card (Layout "2") -->
+        <section id="detailView" aria-label="Card Detail" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-8 md:p-12">
+            <!-- Soft Tinted Backdrop -->
+            <div id="detailBackdrop" style="background-color: var(--backdrop-bg);" class="absolute inset-0 backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
+
+            <!-- Layout 2 Container -->
+            <div id="detailCardWrapper" class="relative w-full max-w-xl md:max-w-2xl pt-5 sm:pt-6 z-10">
+
+                <!-- Top-Left Overlapping Category Pill ("Title" in Layout 2) -->
+                <div id="detailBadgeContainer" class="absolute top-0 left-5 sm:left-8 z-20 transition-all duration-300">
+                    <div id="detailTitleBadge" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 bg-cardIvory border-[2.2px] border-borderWarm rounded-2xl shadow-[0_3px_0_var(--shadow-edge)] text-sm sm:text-base font-serif font-bold tracking-wider text-ink select-none">
+                        <span id="detailTitleIcon" class="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center"></span>
+                        <span id="detailTitleText">Title</span>
+                    </div>
+                </div>
+
+                <!-- Main Rounded Content Box -->
+                <div id="detailCardBox" class="detail-card-shell relative w-full min-h-[54dvh] sm:min-h-[52dvh] max-h-[76dvh] bg-cardIvory border-[2.2px] border-borderWarm rounded-[28px] sm:rounded-[34px] px-6 sm:px-12 pt-12 sm:pt-14 pb-8 sm:pb-10 flex flex-col justify-between overflow-hidden">
+
+                    <!-- Centered Content Area ("(Content)" in Layout 2) -->
+                    <div id="detailContentContainer" class="relative z-10 flex-1 flex flex-col items-center justify-center text-center my-3 px-2 sm:px-6 transition-all duration-300">
+                        <!-- Calm Minimalist Empty State Illustration -->
+                        <div id="emptyStateIllustration" class="hidden flex-col items-center justify-center gap-3.5 text-mutedInk/65">
+                            <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="16" y="12" width="40" height="48" rx="10" stroke-dasharray="4 4"/>
+                                <path d="M36 44V31"/>
+                                <path d="M36 35c-4 0-7-2.5-7-6 4 0 7 2.5 7 6z"/>
+                                <path d="M36 32c3.8 0 6.5-2.2 6.5-5.5-3.8 0-6.5 2.2-6.5 5.5z"/>
+                            </svg>
+                            <span class="text-sm sm:text-base font-medium tracking-[0.14em]">暫無內容</span>
+                        </div>
+
+                        <!-- Randomly Selected Prompt Text -->
+                        <div id="detailContentText" class="w-full font-wenkai font-bold tracking-wide text-ink break-words"></div>
+
+                        <!-- Redesigned Organic Breathing Ring (Only visible for 靜觀小練習) -->
+                        <div id="breathingTimerWrap" class="hidden mt-5 sm:mt-7 flex-col items-center justify-center">
+                            <button id="breathingToggleBtn" type="button" aria-label="30秒靜觀呼吸計時"
+                                class="group relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center rounded-full focus:outline-none cursor-pointer transition-transform active:scale-95">
+                                <!-- Soft Expanding Outer Ripple -->
+                                <span id="breathingOuterRipple" class="absolute inset-0 rounded-full bg-cardSand/55 border border-borderWarm/20 pointer-events-none"></span>
+                                <!-- Warm Breathing Halo -->
+                                <span id="breathingHalo" class="absolute inset-1.5 rounded-full bg-cardWarm/30 border border-borderWarm/25 pointer-events-none"></span>
+
+                                <!-- Hand-Drawn Style Organic Ring & Progress Arc -->
+                                <svg class="w-full h-full -rotate-90 relative z-10" viewBox="0 0 100 100">
+                                    <!-- Subtle dashed inner Zen circle -->
+                                    <circle cx="50" cy="50" r="35" fill="#FFFDF9" fill-opacity="0.72" stroke="rgba(92, 88, 78, 0.22)" stroke-width="1.4" stroke-dasharray="3 3.5"/>
+                                    <!-- Track ring -->
+                                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(92, 88, 78, 0.16)" stroke-width="3.2"/>
+                                    <!-- Smooth countdown progress arc -->
+                                    <circle id="breathingProgressRing" cx="50" cy="50" r="42" fill="none" stroke="#5C584E" stroke-width="3.2" stroke-linecap="round"
+                                        stroke-dasharray="263.9" stroke-dashoffset="0" class="transition-[stroke-dashoffset] duration-700 ease-linear"/>
+                                </svg>
+
+                                <!-- Orbiting Pebble Indicator -->
+                                <span id="breathingOrbitDot" class="pointer-events-none absolute inset-0 z-10">
+                                    <span class="block w-2.5 h-2.5 rounded-full bg-cardWarm border-[1.8px] border-borderWarm mx-auto mt-[3.5px] shadow-xs"></span>
+                                </span>
+
+                                <!-- Center Typography & Gentle Icon -->
+                                <div class="absolute inset-0 z-20 flex flex-col items-center justify-center text-ink">
+                                    <span id="breathingStatusLabel" class="font-serif text-sm sm:text-base font-bold tracking-wider">靜心 30s</span>
+                                    <span id="breathingSubLabel" class="text-[11px] font-wenkai text-mutedInk mt-0.5">輕按開始</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Minimalist Icon-Only Bottom Controls + Deck Progress Dots -->
+                    <div class="relative z-10 flex items-center justify-between pt-3">
+                        <button id="backBtn" type="button" aria-label="返回"
+                            class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-canvas border-[1.8px] border-borderWarm/50 text-ink flex items-center justify-center shadow-sm active:scale-90 hover:bg-cardSand/45 transition-all cursor-pointer">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+
+                        <!-- Minimalist Deck Progress Dots -->
+                        <div id="deckProgressDots" class="flex items-center justify-center gap-1.5 px-2" aria-label="卡片進度"></div>
+
+                        <button id="redrawBtn" type="button" aria-label="下一張"
+                            class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-cardSand/80 border-[1.8px] border-borderWarm/60 text-ink flex items-center justify-center shadow-sm active:scale-90 hover:bg-cardSand transition-all cursor-pointer">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                <path d="M3 3v5h5"/>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                                <path d="M16 16h5v5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer with Random Surprise Button & Bottom-Right Credit -->
+    <footer class="relative z-10 w-full px-4 sm:px-6 pb-3 pt-1 flex items-center justify-between shrink-0">
+        <button id="randomSurpriseBtn" type="button" aria-label="隨機抽一張" title="隨機抽一張卡片"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cardIvory/90 hover:bg-cardSand/75 border border-borderWarm/45 text-[11px] sm:text-xs font-serif font-semibold text-ink shadow-[0_1.5px_0_rgba(92,88,78,0.45)] transition-all active:scale-95 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 10.7l-5.2 3.8 1.9 5.8L12 16.8l-4.7 3.5 1.9-5.8L4 10.7l6.1-1.9L12 3z"/>
+            </svg>
+            <span>隨機驚喜</span>
+        </button>
+
+        <span class="text-[10px] sm:text-[11px] font-sans tracking-wider text-mutedInk/75 select-none">
+            Credit to Dr. James Lee 李子軒博士
+        </span>
+    </footer>
+
+    <script>
+        /**
+         * 1. DATABASE (各分類隨機抽取內容)
+         */
+        const DATABASE = {
+            "感恩 · 欣賞": [
+                "最近你為別人做過什麼好事？",
+                "最近有人對你做過什麼好事？",
+                "如果你可以向一個人說「謝謝」，他是誰？",
+                "今天你有留意到周圍美好的事物嗎？",
+                "今天有誰幫助你？他們是如何幫助你？",
+                "分享一件今天感恩的事情",
+                "你最想感謝的人是誰？為什麼？"
+            ],
+            "好奇心": [
+                "最近你學到最有趣的事情是什麼？",
+                "如果你是科學家，你想研究什麼？",
+                "分享一個沒有用的發明",
+                "你覺得100年後的未來會是怎麼樣子？",
+                "分享一件你一直想不通的事情",
+                "你覺得小孩子和大人最大的分別是什麼？",
+                "你認為天空、陸地、海洋哪一個最神秘呢？"
+            ],
+            "家庭": [
+                "你最喜歡和家人做什麼？",
+                "你最欣賞對方的東西是？",
+                "你想和家人去的地方是？",
+                "你認為家中誰是最重要的？為什麼？",
+                "當家人不同意你的時候，你感覺如何？",
+                "請分享一件家人幫助你完成的事",
+                "在家裏，最有愛的表現是什麼？"
+            ],
+            "人際關係": [
+                "如果你想認識一位新朋友，你會怎麼樣做？",
+                "如果你和朋友吵架，你覺得如何？",
+                "當你見到朋友傷心落淚，你會怎樣做？",
+                "你最好的朋友是誰？為什麼？",
+                "你最喜歡和朋友做什麼？",
+                "如果你被朋友取笑，你會怎樣做？",
+                "如果你不小心傷害了朋友，你會怎樣做？"
+            ],
+            "靜觀小練習": [
+                "一起說謝謝\n說一件今天開心的小事給對方聽感受心裏的快樂，輕聲說「謝謝」",
+                "一起深呼吸\n吸氣，留意吸氣的感覺\n慢慢呼氣",
+                "一起緊緊擁抱\n擁抱彼此，留意擁抱時身體的感覺\n慢慢鬆開",
+                "一起親親嘴巴\n輕輕親親額頭或臉頰\n感受親密和溫暖",
+                "一起深情對望\n安靜地看着彼此的眼睛\n留意產生的感覺和心情",
+                "一起同吸同呼\n一起深呼吸，吸氣時看着對方\n感受同步的呼吸節奏",
+                "一起做個雙人伸展\n面對面牽手，一起向上伸展雙臂\n放下手臂，感受身體的放鬆",
+                "一起手牽手\n輕輕牽着對方的手\n留意手心的溫度和觸感",
+                "一起說我愛你\n看着對方的眼睛，輕輕說「我愛你」\n留意心裏的感覺和對方的反應",
+                "一起感恩\n說出一件今天感恩對方的事\n靜靜細味感恩的幸福"
+            ],
+            "喜歡的事物": [
+                "你最喜歡的卡通人物",
+                "你最喜歡的玩具",
+                "你最喜歡的朋友",
+                "你最喜歡的遊樂場設施",
+                "你最喜歡的服裝",
+                "你最喜歡對方的身體部份",
+                "你最喜歡怎麼的身體接觸"
+            ],
+            "日常生活": [
+                "分享今天一件非常有趣的事情",
+                "扮演老師教導對方一個新發現",
+                "今天和你說話最多的人是誰？",
+                "今天第一個笑容是何時出現？怎樣發生？",
+                "分享一件仍然未完成/ 解決的事情",
+                "分享今天一件很奇怪的事情",
+                "今天你最想念的人是…？"
+            ],
+            "情緒 · 感受": [
+                "有什麼事情/ 東西讓你感到快樂？",
+                "當你感到傷心時，身體會有什麼反應/ 變化？",
+                "分享一件令你感到恐懼/ 驚慌的東西？",
+                "如果你變成一隻憤怒的怪獸會是怎樣？",
+                "分享一個會令你緊張的地方",
+                "當你感到痛楚時，你會想做什麼？",
+                "說出一種別人很喜歡，但你卻討厭的東西"
+            ],
+            "想像 · 夢想": [
+                "如果你可以擁有一種超能力，你會選什麼？",
+                "如果你可以去世界上的任何地方，你會去哪裏？",
+                "如果你可以和動物說話，你會問牠們什麼？",
+                "如果你可以以建造夢想中的房子，它會是什麼樣子？",
+                "如果你有一個發明，它會是什麼？",
+                "如果你是老師，你會教學生什麼？",
+                "如果你可以和爸爸/ 媽媽獨處一天，你想和他/她做什麼？"
+            ]
+        };
+
+        /**
+         * 9 Categories with Gentle Organic Line-Art Illustrations
+         */
+        const CATEGORIES = [
+            {
+                id: "感恩 · 欣賞",
+                bgClass: "bg-cardSand",
+                badgeBg: "bg-cardSand",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 29s-9.5-5.6-9.5-12.5A5.2 5.2 0 0 1 18 13a5.2 5.2 0 0 1 9.5 3.5C27.5 23.4 18 29 18 29z"/><path d="M18 6v2M9 9l1.5 1.5M27 9l-1.5 1.5"/></svg>'
+            },
+            {
+                id: "好奇心",
+                bgClass: "bg-cardIvory",
+                badgeBg: "bg-cardIvory",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="16.5" r="8"/><path d="M22.5 22.5L28.5 28.5"/><path d="M16.5 12v2M16.5 19v2M13 16.5h2M18 16.5h2"/></svg>'
+            },
+            {
+                id: "家庭",
+                bgClass: "bg-cardSand",
+                badgeBg: "bg-cardSand",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17L18 7.5 29.5 17"/><path d="M10 14.5V28h16V14.5"/><path d="M18 23.5s-3.5-2.2-3.5-4.6a2 2 0 0 1 3.5-1.3 2 2 0 0 1 3.5 1.3c0 2.4-3.5 4.6-3.5 4.6z"/></svg>'
+            },
+            {
+                id: "人際關係",
+                bgClass: "bg-cardIvory",
+                badgeBg: "bg-cardIvory",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13.5" r="3.5"/><circle cx="23" cy="13.5" r="3.5"/><path d="M7 26.5c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M17 26.5c0-3.5 2.7-6 6-6s6 2.5 6 6"/></svg>'
+            },
+            {
+                id: "靜觀小練習",
+                bgClass: "bg-cardWarm",
+                badgeBg: "bg-cardWarm",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 28V15"/><path d="M18 20c-5 0-8.5-3-8.5-7.5 5 0 8.5 3 8.5 7.5z"/><path d="M18 17c5 0 8.5-3 8.5-7.5-5 0-8.5 3-8.5 7.5z"/><path d="M11 28h14"/></svg>'
+            },
+            {
+                id: "喜歡的事物",
+                bgClass: "bg-cardIvory",
+                badgeBg: "bg-cardIvory",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="18 7.5 21.1 13.8 28 14.8 23 19.6 24.2 26.5 18 23.2 11.8 26.5 13 19.6 8 14.8 14.9 13.8 18 7.5"/></svg>'
+            },
+            {
+                id: "日常生活",
+                bgClass: "bg-cardSand",
+                badgeBg: "bg-cardSand",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17h15v6a7.5 7.5 0 0 1-15 0v-6z"/><path d="M24 18.5h2.5a2.5 2.5 0 0 1 0 5H24"/><path d="M13 11.5c0-1.5 1-2.5 1-4M19 11.5c0-1.5 1-2.5 1-4"/></svg>'
+            },
+            {
+                id: "情緒 · 感受",
+                bgClass: "bg-cardIvory",
+                badgeBg: "bg-cardIvory",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 24.5h14.5a5 5 0 0 0 .5-9.97A7 7 0 0 0 12.4 13a5.5 5.5 0 0 0-1.4 11.5z"/><path d="M16 19.5a2.2 2.2 0 0 0 4 0"/></svg>'
+            },
+            {
+                id: "想像 · 夢想",
+                bgClass: "bg-cardSand",
+                badgeBg: "bg-cardSand",
+                svg: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24.5 21.5A8.5 8.5 0 0 1 13 10a8.5 8.5 0 1 0 11.5 11.5z"/><path d="M23 9v3M21.5 10.5h3"/><path d="M27 14v2M26 15h2"/></svg>'
+            }
+        ];
+
+        // Application State
+        let activeCategory = null;
+        let activeCardEl = null;
+        let lastPromptIndex = {};
+        let seenDeckIndices = {};
+        let isAnimating = false;
+        let soundEnabled = true;
+        let bedtimeMode = false;
+        let audioCtx = null;
+
+        // Breathing Timer & Wake-Lock State (for 靜觀小練習)
+        let breathingInterval = null;
+        let breathingSecondsLeft = 30;
+        let isBreathingActive = false;
+        let lastBreathPhase = null;
+        let wakeLockSentinel = null;
+
+        // DOM Elements
+        const categoryGrid = document.getElementById("categoryGrid");
+        const detailView = document.getElementById("detailView");
+        const detailBackdrop = document.getElementById("detailBackdrop");
+        const detailCardWrapper = document.getElementById("detailCardWrapper");
+        const detailCardBox = document.getElementById("detailCardBox");
+        const detailBadgeContainer = document.getElementById("detailBadgeContainer");
+        const detailTitleBadge = document.getElementById("detailTitleBadge");
+        const detailTitleIcon = document.getElementById("detailTitleIcon");
+        const detailTitleText = document.getElementById("detailTitleText");
+        const detailContentContainer = document.getElementById("detailContentContainer");
+        const detailContentText = document.getElementById("detailContentText");
+        const emptyStateIllustration = document.getElementById("emptyStateIllustration");
+        const deckProgressDots = document.getElementById("deckProgressDots");
+        const backBtn = document.getElementById("backBtn");
+        const redrawBtn = document.getElementById("redrawBtn");
+        const soundToggleBtn = document.getElementById("soundToggleBtn");
+        const soundOnIcon = document.getElementById("soundOnIcon");
+        const soundOffIcon = document.getElementById("soundOffIcon");
+        const randomSurpriseBtn = document.getElementById("randomSurpriseBtn");
+        const breathingTimerWrap = document.getElementById("breathingTimerWrap");
+        const breathingToggleBtn = document.getElementById("breathingToggleBtn");
+        const breathingOuterRipple = document.getElementById("breathingOuterRipple");
+        const breathingHalo = document.getElementById("breathingHalo");
+        const breathingOrbitDot = document.getElementById("breathingOrbitDot");
+        const breathingProgressRing = document.getElementById("breathingProgressRing");
+        const breathingStatusLabel = document.getElementById("breathingStatusLabel");
+        const breathingSubLabel = document.getElementById("breathingSubLabel");
+
+        /**
+         * Gentle Tactile Haptic Helper
+         */
+        function triggerHaptic(pattern) {
+            try {
+                if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                    navigator.vibrate(pattern);
+                }
+            } catch (err) {
+                // Ignore unsupported vibration environments
+            }
+        }
+
+        /**
+         * Soft Web Audio Singing Bowl / Chime / Tap Synthesizer
+         */
+        function playMindfulTone(type) {
+            if (!soundEnabled) return;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === "suspended") {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const harmonic = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                if (type === "bowl") {
+                    osc.type = "sine";
+                    harmonic.type = "triangle";
+                    osc.frequency.setValueAtTime(264, now);
+                    harmonic.frequency.setValueAtTime(528, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.65);
+                    osc.connect(gain);
+                    harmonic.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    harmonic.start(now);
+                    osc.stop(now + 1.7);
+                    harmonic.stop(now + 1.7);
+                } else if (type === "tap") {
+                    osc.type = "sine";
+                    harmonic.type = "sine";
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+                    harmonic.frequency.setValueAtTime(880, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+                    osc.connect(gain);
+                    harmonic.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    harmonic.start(now);
+                    osc.stop(now + 0.1);
+                    harmonic.stop(now + 0.1);
+                } else {
+                    osc.type = "sine";
+                    harmonic.type = "sine";
+                    osc.frequency.setValueAtTime(396, now);
+                    harmonic.frequency.setValueAtTime(594, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+                    osc.connect(gain);
+                    harmonic.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    harmonic.start(now);
+                    osc.stop(now + 0.9);
+                    harmonic.stop(now + 0.9);
+                }
+            } catch (err) {
+                // Ignore audio playback errors before user gesture
+            }
+        }
+
+        /**
+         * Pick Non-Repeating Random Prompt Until Full Deck Is Explored
+         */
+        function pickRandomPrompt(categoryName) {
+            const items = DATABASE[categoryName] || [];
+            if (items.length === 0) {
+                return { text: "", index: -1 };
+            }
+            if (items.length === 1) {
+                lastPromptIndex[categoryName] = 0;
+                seenDeckIndices[categoryName] = [0];
+                return { text: items[0], index: 0 };
+            }
+
+            if (!Array.isArray(seenDeckIndices[categoryName])) {
+                seenDeckIndices[categoryName] = [];
+            }
+
+            let available = [];
+            for (let i = 0; i < items.length; i++) {
+                if (seenDeckIndices[categoryName].indexOf(i) === -1 && i !== lastPromptIndex[categoryName]) {
+                    available.push(i);
+                }
+            }
+
+            if (available.length === 0) {
+                seenDeckIndices[categoryName] = [];
+                for (let j = 0; j < items.length; j++) {
+                    if (j !== lastPromptIndex[categoryName]) {
+                        available.push(j);
+                    }
+                }
+            }
+
+            const chosenIdx = available[Math.floor(Math.random() * available.length)];
+            lastPromptIndex[categoryName] = chosenIdx;
+            seenDeckIndices[categoryName].push(chosenIdx);
+
+            return { text: items[chosenIdx], index: chosenIdx };
+        }
+
+        /**
+         * Render Minimalist Progress Dots for the Active Category Deck
+         */
+        function renderDeckDots(categoryName) {
+            const items = DATABASE[categoryName] || [];
+            deckProgressDots.innerHTML = "";
+            if (items.length <= 1) return;
+
+            const seen = seenDeckIndices[categoryName] || [];
+            const current = lastPromptIndex[categoryName];
+
+            for (let i = 0; i < items.length; i++) {
+                const dot = document.createElement("span");
+                const isCurrent = i === current;
+                const isSeen = seen.indexOf(i) !== -1;
+                dot.className = isCurrent
+                    ? "w-2 h-2 rounded-full bg-ink transition-all duration-300"
+                    : isSeen
+                        ? "w-1.5 h-1.5 rounded-full bg-borderWarm/75 transition-all duration-300"
+                        : "w-1.5 h-1.5 rounded-full bg-borderWarm/25 transition-all duration-300";
+                deckProgressDots.appendChild(dot);
+            }
+        }
+
+        /**
+         * Render 3x3 Category Grid (View 1)
+         */
+        function renderGrid() {
+            categoryGrid.innerHTML = "";
+
+            CATEGORIES.forEach(function (cat, idx) {
+                const isCenterCard = cat.id === "靜觀小練習";
+                const cardBtn = document.createElement("button");
+                cardBtn.type = "button";
+                cardBtn.setAttribute("data-category", cat.id);
+                cardBtn.setAttribute("aria-label", cat.id);
+                cardBtn.style.animationDelay = (idx * 45) + "ms";
+
+                cardBtn.className = [
+                    "grid-card animate-card-enter group relative w-full h-full",
+                    "rounded-2xl sm:rounded-3xl border-[2px] border-borderWarm",
+                    cat.bgClass,
+                    "flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 p-2 sm:p-3",
+                    "text-ink cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-borderWarm",
+                    isCenterCard ? "center-breathing-card" : ""
+                ].join(" ");
+
+                const iconSpan = document.createElement("span");
+                iconSpan.className = "card-icon text-ink flex items-center justify-center pointer-events-none";
+                iconSpan.innerHTML = cat.svg;
+
+                const labelSpan = document.createElement("span");
+                labelSpan.className = "card-label font-serif font-bold tracking-wider text-ink text-center leading-tight pointer-events-none px-0.5";
+                labelSpan.textContent = cat.id;
+
+                cardBtn.appendChild(iconSpan);
+                cardBtn.appendChild(labelSpan);
+
+                cardBtn.addEventListener("click", function () {
+                    openCategoryCard(cat, cardBtn);
+                });
+
+                categoryGrid.appendChild(cardBtn);
+            });
+        }
+
+        /**
+         * Breathing Timer Controls (Exclusive to 靜觀小練習)
+         */
+        function resetBreathingTimer() {
+            if (breathingInterval) {
+                clearInterval(breathingInterval);
+                breathingInterval = null;
+            }
+            isBreathingActive = false;
+            breathingSecondsLeft = 30;
+            breathingOuterRipple.classList.remove("breathing-ripple-active");
+            breathingHalo.classList.remove("breathing-ring-active");
+            breathingOrbitDot.classList.remove("breathing-orbit-active");
+            breathingProgressRing.style.strokeDashoffset = "0";
+            breathingStatusLabel.textContent = "靜心 30s";
+            breathingSubLabel.textContent = "輕按開始";
+        }
+
+        function toggleBreathingTimer() {
+            if (isBreathingActive) {
+                resetBreathingTimer();
+                return;
+            }
+            isBreathingActive = true;
+            breathingSecondsLeft = 30;
+            breathingOuterRipple.classList.add("breathing-ripple-active");
+            breathingHalo.classList.add("breathing-ring-active");
+            breathingOrbitDot.classList.remove("breathing-orbit-active");
+            void breathingOrbitDot.offsetWidth;
+            breathingOrbitDot.classList.add("breathing-orbit-active");
+            playMindfulTone("chime");
+
+            function updateRing() {
+                const totalCircumference = 263.9;
+                const progress = (30 - breathingSecondsLeft) / 30;
+                breathingProgressRing.style.strokeDashoffset = String(totalCircumference * progress);
+                breathingStatusLabel.textContent = breathingSecondsLeft + "s";
+                // 8-second rhythm: 4s inhale, 4s exhale
+                const phaseSec = (30 - breathingSecondsLeft) % 8;
+                breathingSubLabel.textContent = phaseSec < 4 ? "慢慢吸氣…" : "輕輕呼氣…";
+            }
+
+            updateRing();
+            breathingInterval = setInterval(function () {
+                breathingSecondsLeft -= 1;
+                if (breathingSecondsLeft <= 0) {
+                    clearInterval(breathingInterval);
+                    breathingInterval = null;
+                    isBreathingActive = false;
+                    breathingOuterRipple.classList.remove("breathing-ripple-active");
+                    breathingHalo.classList.remove("breathing-ring-active");
+                    breathingOrbitDot.classList.remove("breathing-orbit-active");
+                    breathingProgressRing.style.strokeDashoffset = "263.9";
+                    breathingStatusLabel.textContent = "完成";
+                    breathingSubLabel.textContent = "再做一次";
+                    playMindfulTone("bowl");
+                } else {
+                    updateRing();
+                }
+            }, 1000);
+        }
+
+        /**
+         * Populate View 2 Content, Icon & Badge Styling
+         */
+        function populateDetailView(categoryObj) {
+            resetBreathingTimer();
+
+            detailTitleText.textContent = categoryObj.id;
+            detailTitleIcon.innerHTML = categoryObj.svg.replace("<svg ", '<svg class="w-4 h-4 sm:w-5 sm:h-5" ');
+            detailTitleBadge.className = "inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 " + categoryObj.badgeBg +
+                " border-[2.2px] border-borderWarm rounded-2xl shadow-[0_3px_0_var(--shadow-edge)] text-sm sm:text-base font-serif font-bold tracking-wider text-ink select-none";
+
+            const items = DATABASE[categoryObj.id] || [];
+            const result = pickRandomPrompt(categoryObj.id);
+            const prompt = result.text;
+
+            if (categoryObj.id === "靜觀小練習") {
+                breathingTimerWrap.classList.remove("hidden");
+                breathingTimerWrap.classList.add("flex");
+            } else {
+                breathingTimerWrap.classList.add("hidden");
+                breathingTimerWrap.classList.remove("flex");
+            }
+
+            if (prompt) {
+                emptyStateIllustration.classList.add("hidden");
+                emptyStateIllustration.classList.remove("flex");
+                detailContentText.classList.remove("hidden");
+                detailContentText.innerHTML = "";
+
+                const lines = prompt.split("\n").map(function (line) {
+                    return line.trim();
+                }).filter(Boolean);
+
+                if (lines.length > 1) {
+                    const titleEl = document.createElement("div");
+                    titleEl.className = "prompt-exercise-title font-serif font-bold text-ink mb-3 sm:mb-3.5 pb-2 border-b border-borderWarm/20 inline-block px-3";
+                    titleEl.textContent = lines[0];
+                    detailContentText.appendChild(titleEl);
+
+                    const bodyWrap = document.createElement("div");
+                    bodyWrap.className = "prompt-exercise-body font-wenkai font-normal text-ink/90 flex flex-col items-center gap-1 sm:gap-1.5";
+                    lines.slice(1).forEach(function (line) {
+                        const p = document.createElement("p");
+                        p.textContent = line;
+                        bodyWrap.appendChild(p);
+                    });
+                    detailContentText.appendChild(bodyWrap);
+                } else {
+                    const p = document.createElement("p");
+                    p.className = "prompt-text font-wenkai font-bold text-ink px-1";
+                    p.textContent = lines[0] || "";
+                    detailContentText.appendChild(p);
+                }
+            } else {
+                detailContentText.classList.add("hidden");
+                detailContentText.innerHTML = "";
+                emptyStateIllustration.classList.remove("hidden");
+                emptyStateIllustration.classList.add("flex");
+            }
+
+            renderDeckDots(categoryObj.id);
+            redrawBtn.style.opacity = items.length > 1 ? "1" : "0.45";
+        }
+
+        /**
+         * Open View 2 with FLIP + 3D Horizontal Flip & Zoom-In Animation
+         */
+        function openCategoryCard(categoryObj, sourceCardEl) {
+            if (isAnimating) return;
+            isAnimating = true;
+            activeCategory = categoryObj;
+            activeCardEl = sourceCardEl;
+
+            triggerHaptic(12);
+            playMindfulTone(categoryObj.id === "靜觀小練習" ? "bowl" : "chime");
+
+            const firstRect = sourceCardEl.getBoundingClientRect();
+            populateDetailView(categoryObj);
+
+            detailView.classList.remove("hidden");
+            detailBackdrop.style.opacity = "0";
+            detailBadgeContainer.style.opacity = "0";
+            detailBadgeContainer.style.transform = "translateY(8px)";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translateY(12px)";
+
+            const lastRect = detailCardWrapper.getBoundingClientRect();
+            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
+            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
+            const scaleX = firstRect.width / lastRect.width;
+            const scaleY = firstRect.height / lastRect.height;
+
+            detailCardWrapper.style.transition = "none";
+            detailCardWrapper.style.transform =
+                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(-180deg)";
+            detailCardWrapper.style.opacity = "0.25";
+
+            detailCardWrapper.getBoundingClientRect();
+
+            requestAnimationFrame(function () {
+                detailBackdrop.style.transition = "opacity 0.48s ease";
+                detailBackdrop.style.opacity = "1";
+
+                detailCardWrapper.style.transition =
+                    "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease";
+                detailCardWrapper.style.transform = "translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)";
+                detailCardWrapper.style.opacity = "1";
+
+                setTimeout(function () {
+                    detailBadgeContainer.style.opacity = "1";
+                    detailBadgeContainer.style.transform = "translateY(0)";
+                }, 230);
+
+                setTimeout(function () {
+                    detailContentContainer.style.opacity = "1";
+                    detailContentContainer.style.transform = "translateY(0)";
+                }, 310);
+            });
+
+            setTimeout(function () {
+                isAnimating = false;
+            }, 680);
+        }
+
+        /**
+         * Close View 2 and Flip-Zoom Back into the Original Grid Tile
+         */
+        function closeDetailCard() {
+            if (isAnimating || !activeCardEl) return;
+            isAnimating = true;
+            triggerHaptic(10);
+            resetBreathingTimer();
+
+            const firstRect = activeCardEl.getBoundingClientRect();
+            const lastRect = detailCardWrapper.getBoundingClientRect();
+
+            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
+            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
+            const scaleX = firstRect.width / lastRect.width;
+            const scaleY = firstRect.height / lastRect.height;
+
+            detailBadgeContainer.style.opacity = "0";
+            detailBadgeContainer.style.transform = "translateY(6px)";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translateY(8px)";
+
+            detailBackdrop.style.transition = "opacity 0.42s ease";
+            detailBackdrop.style.opacity = "0";
+
+            detailCardWrapper.style.transition =
+                "transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease";
+            detailCardWrapper.style.transform =
+                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(180deg)";
+            detailCardWrapper.style.opacity = "0";
+
+            setTimeout(function () {
+                detailView.classList.add("hidden");
+                detailCardWrapper.style.transition = "none";
+                detailCardWrapper.style.transform = "";
+                detailCardWrapper.style.opacity = "";
+                activeCategory = null;
+                isAnimating = false;
+            }, 560);
+        }
+
+        /**
+         * Draw Another Random Prompt from the Active Category
+         */
+        function shuffleCurrentCategory() {
+            if (!activeCategory || isAnimating) return;
+            const items = DATABASE[activeCategory.id] || [];
+            if (items.length <= 1) return;
+
+            triggerHaptic(12);
+            playMindfulTone("tap");
+
+            detailContentContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translateY(8px) scale(0.98)";
+
+            setTimeout(function () {
+                populateDetailView(activeCategory);
+                detailContentContainer.style.transform = "translateY(-8px) scale(0.98)";
+                detailContentContainer.getBoundingClientRect();
+
+                requestAnimationFrame(function () {
+                    detailContentContainer.style.transition = "opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+                    detailContentContainer.style.opacity = "1";
+                    detailContentContainer.style.transform = "translateY(0) scale(1)";
+                });
+            }, 190);
+        }
+
+        /**
+         * Random Surprise Pick across all 9 Categories
+         */
+        function triggerRandomSurprise() {
+            if (isAnimating || !detailView.classList.contains("hidden")) return;
+            const randomIdx = Math.floor(Math.random() * CATEGORIES.length);
+            const chosenCat = CATEGORIES[randomIdx];
+            const cardBtn = categoryGrid.querySelector('[data-category="' + chosenCat.id + '"]');
+            if (chosenCat && cardBtn) {
+                openCategoryCard(chosenCat, cardBtn);
+            }
+        }
+
+        // Touch Swipe Gestures on Detail Card (Swipe Left/Right = Next Card, Swipe Down = Close)
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        detailCardBox.addEventListener("touchstart", function (e) {
+            if (e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        detailCardBox.addEventListener("touchend", function (e) {
+            if (e.changedTouches.length !== 1 || isAnimating) return;
+            const deltaX = e.changedTouches[0].clientX - touchStartX;
+            const deltaY = e.changedTouches[0].clientY - touchStartY;
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+
+            if (Math.max(absX, absY) < 42) return;
+
+            if (absX > absY) {
+                shuffleCurrentCategory();
+            } else if (deltaY > 55) {
+                closeDetailCard();
+            }
+        }, { passive: true });
+
+        // Sound Toggle Listener
+        soundToggleBtn.addEventListener("click", function () {
+            soundEnabled = !soundEnabled;
+            soundOnIcon.classList.toggle("hidden", !soundEnabled);
+            soundOffIcon.classList.toggle("hidden", soundEnabled);
+            if (soundEnabled) {
+                playMindfulTone("chime");
+            }
+        });
+
+        // Event Listeners
+        backBtn.addEventListener("click", closeDetailCard);
+        detailBackdrop.addEventListener("click", closeDetailCard);
+        redrawBtn.addEventListener("click", shuffleCurrentCategory);
+        randomSurpriseBtn.addEventListener("click", triggerRandomSurprise);
+        breathingToggleBtn.addEventListener("click", toggleBreathingTimer);
+
+        document.addEventListener("keydown", function (e) {
+            if (!detailView.classList.contains("hidden")) {
+                if (e.key === "Escape") {
+                    closeDetailCard();
+                } else if (e.key === "ArrowRight" || e.key === " ") {
+                    shuffleCurrentCategory();
+                }
+            }
+        });
+
+        // Initialize App
+        renderGrid();
+    </script>
+</body>
+</html>
