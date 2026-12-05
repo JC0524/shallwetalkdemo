@@ -657,6 +657,35 @@
         /**
          * Render Minimalist Progress Dots for the Active Category Deck
          */
+        function renderDeckDots(categoryName) {
+            if (!deckProgressDots) return;
+            deckProgressDots.innerHTML = "";
+
+            const items = DATABASE[categoryName] || [];
+            if (items.length <= 1) return;
+
+            const seenList = Array.isArray(seenDeckIndices[categoryName]) ? seenDeckIndices[categoryName] : [];
+            const currentIdx = typeof lastPromptIndex[categoryName] === "number" ? lastPromptIndex[categoryName] : -1;
+
+            for (let i = 0; i < items.length; i++) {
+                const dot = document.createElement("span");
+                const isCurrent = i === currentIdx;
+                const isSeen = seenList.indexOf(i) !== -1;
+
+                dot.setAttribute("aria-hidden", "true");
+                dot.className = [
+                    "inline-block rounded-full transition-all duration-300",
+                    isCurrent
+                        ? "w-2.5 h-2.5 bg-ink"
+                        : isSeen
+                            ? "w-1.5 h-1.5 bg-mutedInk/75"
+                            : "w-1.5 h-1.5 bg-borderWarm/30"
+                ].join(" ");
+
+                deckProgressDots.appendChild(dot);
+            }
+        }
+
         function clearAnimationLock(delay) {
             if (animTimer) {
                 clearTimeout(animTimer);
