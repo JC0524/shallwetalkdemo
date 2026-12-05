@@ -94,10 +94,10 @@
         }
 
         .grid-card {
-            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                        background-color 0.35s ease,
-                        border-color 0.35s ease;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.3s ease,
+                        border-color 0.3s ease;
             box-shadow: 0 3px 0 var(--shadow-edge), 0 8px 18px var(--shadow-drop);
             will-change: transform, opacity;
             -webkit-backface-visibility: hidden;
@@ -200,7 +200,7 @@
             -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
             will-change: transform, opacity;
-            transition: background-color 0.35s ease, border-color 0.35s ease;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
         }
 
         @keyframes ambientDrift {
@@ -698,19 +698,19 @@
         }
 
         function scheduleNextFrame(callback) {
+            // Execute on the very next paint frame without double-RAF waiting on mobile GPUs
             if (typeof requestAnimationFrame === "function") {
-                requestAnimationFrame(function () {
-                    requestAnimationFrame(callback);
-                });
+                requestAnimationFrame(callback);
             } else {
-                setTimeout(callback, 16);
+                setTimeout(callback, 0);
             }
         }
 
         /**
-         * Render 3x3 Category Grid (View 1)
+         * Render 3x3 Category Cards into Grid
          */
         function renderGrid() {
+            if (!categoryGrid) return;
             categoryGrid.innerHTML = "";
 
             CATEGORIES.forEach(function (cat, idx) {
@@ -719,27 +719,25 @@
                 cardBtn.type = "button";
                 cardBtn.setAttribute("data-category", cat.id);
                 cardBtn.setAttribute("aria-label", cat.id);
-                cardBtn.style.animationDelay = (idx * 45) + "ms";
-
                 cardBtn.className = [
-                    "grid-card animate-card-enter group relative w-full h-full",
-                    "rounded-2xl sm:rounded-3xl border-[2px] border-borderWarm",
+                    "grid-card animate-card-enter relative w-full h-full rounded-[22px] sm:rounded-[28px]",
+                    "border-[2.2px] border-borderWarm flex flex-col items-center justify-center gap-1.5 sm:gap-2.5",
+                    "p-2 sm:p-3 text-ink cursor-pointer overflow-hidden",
                     cat.bgClass,
-                    "flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 p-2 sm:p-3",
-                    "text-ink cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-borderWarm",
                     isCenterCard ? "center-breathing-card" : ""
                 ].join(" ");
+                cardBtn.style.animationDelay = (idx * 35) + "ms";
 
-                const iconSpan = document.createElement("span");
-                iconSpan.className = "card-icon text-ink flex items-center justify-center pointer-events-none";
-                iconSpan.innerHTML = cat.svg;
+                const iconWrap = document.createElement("span");
+                iconWrap.className = "card-icon text-ink flex items-center justify-center";
+                iconWrap.innerHTML = cat.svg;
 
-                const labelSpan = document.createElement("span");
-                labelSpan.className = "card-label font-serif font-bold tracking-wider text-ink text-center leading-tight pointer-events-none px-0.5";
-                labelSpan.textContent = cat.id;
+                const labelEl = document.createElement("span");
+                labelEl.className = "card-label font-serif font-bold tracking-wider text-ink leading-snug text-center px-1";
+                labelEl.textContent = cat.id;
 
-                cardBtn.appendChild(iconSpan);
-                cardBtn.appendChild(labelSpan);
+                cardBtn.appendChild(iconWrap);
+                cardBtn.appendChild(labelEl);
 
                 cardBtn.addEventListener("click", function () {
                     openCategoryCard(cat, cardBtn);
@@ -747,6 +745,170 @@
 
                 categoryGrid.appendChild(cardBtn);
             });
+        }
+
+        /**
+         * Open View 2 Immediately with Responsive FLIP + 3D Pop Animation
+         */
+        function openCategoryCard(categoryObj, sourceCardEl) {
+            if (!categoryObj || !sourceCardEl) return;
+            if (animTimer) {
+                clearTimeout(animTimer);
+                animTimer = null;
+            }
+            isAnimating = true;
+            activeCategory = categoryObj;
+            activeCardEl = sourceCardEl;
+
+            const firstRect = sourceCardEl.getBoundingClientRect();
+            populateDetailView(categoryObj);
+
+            // Show Layer 2 immediately so mobile browsers render the pop without waiting
+            detailView.classList.remove("hidden");
+            detailBackdrop.style.transition = "none";
+            detailBackdrop.style.opacity = "0";
+            detailBadgeContainer.style.transition = "opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            detailBadgeContainer.style.opacity = "0";
+            detailBadgeContainer.style.transform = "translate3d(0, 6px, 0)";
+            detailContentContainer.style.transition = "opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translate3d(0, 8px, 0)";
+
+            const lastRect = detailCardWrapper.getBoundingClientRect();
+            const safeWidth = lastRect.width || Math.min(window.innerWidth * 0.9, 640);
+            const safeHeight = lastRect.height || Math.min(window.innerHeight * 0.62, 520);
+            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
+            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
+            const scaleX = Math.max(0.18, firstRect.width / safeWidth);
+            const scaleY = Math.max(0.18, firstRect.height / safeHeight);
+
+            detailCardWrapper.style.transition = "none";
+            detailCardWrapper.style.transform =
+                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(-120deg)";
+            detailCardWrapper.style.opacity = "0.65";
+
+            // Force synchronous layout before starting transition
+            void detailCardWrapper.offsetWidth;
+
+            scheduleNextFrame(function () {
+                detailBackdrop.style.transition = "opacity 0.24s ease";
+                detailBackdrop.style.opacity = "1";
+
+                detailCardWrapper.style.transition =
+                    "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease";
+                detailCardWrapper.style.transform = "translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)";
+                detailCardWrapper.style.opacity = "1";
+
+                detailBadgeContainer.style.opacity = "1";
+                detailBadgeContainer.style.transform = "translate3d(0, 0, 0)";
+
+                setTimeout(function () {
+                    detailContentContainer.style.opacity = "1";
+                    detailContentContainer.style.transform = "translate3d(0, 0, 0)";
+                }, 70);
+            });
+
+            // Trigger haptics & audio asynchronously after visual pop begins so mobile audio context never delays paint
+            setTimeout(function () {
+                triggerHaptic(12);
+                playMindfulTone(categoryObj.id === "靜觀小練習" ? "bowl" : "chime");
+            }, 0);
+
+            clearAnimationLock(380);
+        }
+
+        /**
+         * Close View 2 and Flip-Zoom Back into the Original Grid Tile
+         */
+        function closeDetailCard() {
+            if (detailView.classList.contains("hidden")) return;
+            if (animTimer) {
+                clearTimeout(animTimer);
+                animTimer = null;
+            }
+            isAnimating = true;
+            triggerHaptic(10);
+
+            const fallbackTile = activeCategory
+                ? categoryGrid.querySelector('[data-category="' + activeCategory.id + '"]')
+                : categoryGrid.firstElementChild;
+            const targetTile = (activeCardEl && activeCardEl.isConnected) ? activeCardEl : fallbackTile;
+            const lastRect = detailCardWrapper.getBoundingClientRect();
+            const safeWidth = lastRect.width || Math.min(window.innerWidth * 0.9, 640);
+            const safeHeight = lastRect.height || Math.min(window.innerHeight * 0.62, 520);
+
+            let deltaX = 0;
+            let deltaY = 42;
+            let scaleX = 0.45;
+            let scaleY = 0.45;
+
+            if (targetTile) {
+                const firstRect = targetTile.getBoundingClientRect();
+                deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
+                deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
+                scaleX = Math.max(0.18, firstRect.width / safeWidth);
+                scaleY = Math.max(0.18, firstRect.height / safeHeight);
+            }
+
+            detailBadgeContainer.style.transition = "opacity 0.14s ease, transform 0.14s ease";
+            detailBadgeContainer.style.opacity = "0";
+            detailBadgeContainer.style.transform = "translate3d(0, 6px, 0)";
+            detailContentContainer.style.transition = "opacity 0.14s ease, transform 0.14s ease";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translate3d(0, 8px, 0)";
+
+            detailBackdrop.style.transition = "opacity 0.22s ease";
+            detailBackdrop.style.opacity = "0";
+
+            detailCardWrapper.style.transition =
+                "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease";
+            detailCardWrapper.style.transform =
+                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(120deg)";
+            detailCardWrapper.style.opacity = "0";
+
+            clearAnimationLock(340);
+
+            setTimeout(function () {
+                detailView.classList.add("hidden");
+                detailCardWrapper.style.transition = "none";
+                detailCardWrapper.style.transform = "";
+                detailCardWrapper.style.opacity = "";
+                detailBackdrop.style.transition = "";
+                detailBackdrop.style.opacity = "";
+                activeCategory = null;
+                activeCardEl = null;
+                isAnimating = false;
+            }, 340);
+        }
+
+        /**
+         * Draw Another Random Prompt from the Active Category
+         */
+        function shuffleCurrentCategory() {
+            if (!activeCategory) return;
+            const items = DATABASE[activeCategory.id] || [];
+            if (items.length <= 1) return;
+
+            triggerHaptic(12);
+            playMindfulTone("tap");
+
+            detailContentContainer.style.transition = "opacity 0.12s ease, transform 0.12s ease";
+            detailContentContainer.style.opacity = "0";
+            detailContentContainer.style.transform = "translate3d(0, 6px, 0) scale(0.98)";
+
+            setTimeout(function () {
+                if (!activeCategory) return;
+                populateDetailView(activeCategory);
+                detailContentContainer.style.transition = "none";
+                detailContentContainer.style.transform = "translate3d(0, -6px, 0) scale(0.98)";
+                void detailContentContainer.offsetWidth;
+
+                scheduleNextFrame(function () {
+                    detailContentContainer.style.transition = "opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)";
+                    detailContentContainer.style.opacity = "1";
+                    detailContentContainer.style.transform = "translate3d(0, 0, 0) scale(1)";
+                });
+            }, 120);
         }
 
         /**
@@ -801,165 +963,6 @@
 
             renderDeckDots(categoryObj.id);
             redrawBtn.style.opacity = items.length > 1 ? "1" : "0.45";
-        }
-
-        /**
-         * Open View 2 with FLIP + 3D Horizontal Flip & Zoom-In Animation
-         */
-        function openCategoryCard(categoryObj, sourceCardEl) {
-            if (!categoryObj || !sourceCardEl) return;
-            if (isAnimating) {
-                isAnimating = false;
-            }
-            isAnimating = true;
-            activeCategory = categoryObj;
-            activeCardEl = sourceCardEl;
-
-            triggerHaptic(12);
-            playMindfulTone(categoryObj.id === "靜觀小練習" ? "bowl" : "chime");
-
-            const firstRect = sourceCardEl.getBoundingClientRect();
-            populateDetailView(categoryObj);
-
-            detailView.classList.remove("hidden");
-            detailBackdrop.style.transition = "none";
-            detailBackdrop.style.opacity = "0";
-            detailBadgeContainer.style.transition = "opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
-            detailBadgeContainer.style.opacity = "0";
-            detailBadgeContainer.style.transform = "translate3d(0, 8px, 0)";
-            detailContentContainer.style.transition = "opacity 0.32s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
-            detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translate3d(0, 12px, 0)";
-
-            const lastRect = detailCardWrapper.getBoundingClientRect();
-            const safeWidth = lastRect.width || window.innerWidth * 0.88;
-            const safeHeight = lastRect.height || window.innerHeight * 0.55;
-            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
-            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
-            const scaleX = Math.max(0.15, firstRect.width / safeWidth);
-            const scaleY = Math.max(0.15, firstRect.height / safeHeight);
-
-            detailCardWrapper.style.transition = "none";
-            detailCardWrapper.style.transform =
-                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(-180deg)";
-            detailCardWrapper.style.opacity = "0.25";
-
-            detailCardWrapper.getBoundingClientRect();
-
-            scheduleNextFrame(function () {
-                detailBackdrop.style.transition = "opacity 0.42s ease";
-                detailBackdrop.style.opacity = "1";
-
-                detailCardWrapper.style.transition =
-                    "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease";
-                detailCardWrapper.style.transform = "translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)";
-                detailCardWrapper.style.opacity = "1";
-
-                setTimeout(function () {
-                    detailBadgeContainer.style.opacity = "1";
-                    detailBadgeContainer.style.transform = "translate3d(0, 0, 0)";
-                }, 190);
-
-                setTimeout(function () {
-                    detailContentContainer.style.opacity = "1";
-                    detailContentContainer.style.transform = "translate3d(0, 0, 0)";
-                }, 260);
-            });
-
-            clearAnimationLock(600);
-        }
-
-        /**
-         * Close View 2 and Flip-Zoom Back into the Original Grid Tile
-         */
-        function closeDetailCard() {
-            if (detailView.classList.contains("hidden")) return;
-            if (isAnimating) {
-                isAnimating = false;
-            }
-            isAnimating = true;
-            triggerHaptic(10);
-
-            const fallbackTile = activeCategory
-                ? categoryGrid.querySelector('[data-category="' + activeCategory.id + '"]')
-                : categoryGrid.firstElementChild;
-            const targetTile = (activeCardEl && activeCardEl.isConnected) ? activeCardEl : fallbackTile;
-            const lastRect = detailCardWrapper.getBoundingClientRect();
-            const safeWidth = lastRect.width || window.innerWidth * 0.88;
-            const safeHeight = lastRect.height || window.innerHeight * 0.55;
-
-            let deltaX = 0;
-            let deltaY = 48;
-            let scaleX = 0.45;
-            let scaleY = 0.45;
-
-            if (targetTile) {
-                const firstRect = targetTile.getBoundingClientRect();
-                deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
-                deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
-                scaleX = Math.max(0.15, firstRect.width / safeWidth);
-                scaleY = Math.max(0.15, firstRect.height / safeHeight);
-            }
-
-            detailBadgeContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
-            detailBadgeContainer.style.opacity = "0";
-            detailBadgeContainer.style.transform = "translate3d(0, 6px, 0)";
-            detailContentContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
-            detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translate3d(0, 8px, 0)";
-
-            detailBackdrop.style.transition = "opacity 0.36s ease";
-            detailBackdrop.style.opacity = "0";
-
-            detailCardWrapper.style.transition =
-                "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease";
-            detailCardWrapper.style.transform =
-                "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(180deg)";
-            detailCardWrapper.style.opacity = "0";
-
-            clearAnimationLock(520);
-
-            setTimeout(function () {
-                detailView.classList.add("hidden");
-                detailCardWrapper.style.transition = "none";
-                detailCardWrapper.style.transform = "";
-                detailCardWrapper.style.opacity = "";
-                detailBackdrop.style.transition = "";
-                detailBackdrop.style.opacity = "";
-                activeCategory = null;
-                activeCardEl = null;
-                isAnimating = false;
-            }, 520);
-        }
-
-        /**
-         * Draw Another Random Prompt from the Active Category
-         */
-        function shuffleCurrentCategory() {
-            if (!activeCategory) return;
-            const items = DATABASE[activeCategory.id] || [];
-            if (items.length <= 1) return;
-
-            triggerHaptic(12);
-            playMindfulTone("tap");
-
-            detailContentContainer.style.transition = "opacity 0.18s ease, transform 0.18s ease";
-            detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translate3d(0, 8px, 0) scale(0.98)";
-
-            setTimeout(function () {
-                if (!activeCategory) return;
-                populateDetailView(activeCategory);
-                detailContentContainer.style.transition = "none";
-                detailContentContainer.style.transform = "translate3d(0, -8px, 0) scale(0.98)";
-                detailContentContainer.getBoundingClientRect();
-
-                scheduleNextFrame(function () {
-                    detailContentContainer.style.transition = "opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
-                    detailContentContainer.style.opacity = "1";
-                    detailContentContainer.style.transform = "translate3d(0, 0, 0) scale(1)";
-                });
-            }, 180);
         }
 
         /**
