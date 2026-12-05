@@ -76,6 +76,7 @@
 
         html, body {
             height: 100%;
+            min-height: 100dvh;
             margin: 0;
             padding: 0;
             background-color: var(--bg-canvas);
@@ -83,18 +84,25 @@
             transition: background-color 0.4s ease, color 0.4s ease;
             -webkit-tap-highlight-color: transparent;
             overflow: hidden;
+            touch-action: manipulation;
         }
 
         .perspective-stage {
-            perspective: 1400px;
+            perspective: 1200px;
+            -webkit-perspective: 1200px;
+            transform-style: preserve-3d;
         }
 
         .grid-card {
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
                         background-color 0.35s ease,
                         border-color 0.35s ease;
             box-shadow: 0 3px 0 var(--shadow-edge), 0 8px 18px var(--shadow-drop);
+            will-change: transform, opacity;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            touch-action: manipulation;
         }
 
         @media (hover: hover) {
@@ -105,7 +113,7 @@
         }
 
         .grid-card:active {
-            transform: scale(0.96);
+            transform: scale(0.95);
             box-shadow: 0 1px 0 var(--shadow-edge);
         }
 
@@ -116,6 +124,8 @@
         .card-icon svg {
             width: clamp(1.75rem, 4.2vw, 2.65rem);
             height: clamp(1.75rem, 4.2vw, 2.65rem);
+            transform: translateZ(0);
+            will-change: transform;
             animation: iconFloat 5.5s ease-in-out infinite;
         }
 
@@ -137,41 +147,44 @@
         /* Gentle 7-second breathing pulse for center mindfulness card */
         @keyframes mindfulBreath {
             0%, 100% {
-                transform: scale(1);
+                transform: translateZ(0) scale(1);
                 box-shadow: 0 3px 0 var(--shadow-edge), 0 8px 18px var(--shadow-drop);
             }
             50% {
-                transform: scale(1.022);
+                transform: translateZ(0) scale(1.022);
                 box-shadow: 0 5px 0 var(--shadow-edge), 0 14px 28px rgba(232, 168, 107, 0.22);
             }
         }
 
         .center-breathing-card {
+            transform: translateZ(0);
             animation: mindfulBreath 7s ease-in-out infinite;
         }
 
-        .center-breathing-card:hover {
+        .center-breathing-card:hover,
+        .center-breathing-card:active {
             animation-play-state: paused;
         }
 
         @keyframes iconFloat {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-2.5px); }
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            50% { transform: translate3d(0, -2.5px, 0); }
         }
 
         @keyframes cardEntrance {
-            from {
+            0% {
                 opacity: 0;
-                transform: translateY(10px) scale(0.97);
+                transform: translate3d(0, 10px, 0) scale(0.96);
             }
-            to {
+            100% {
                 opacity: 1;
-                transform: translateY(0) scale(1);
+                transform: translate3d(0, 0, 0) scale(1);
             }
         }
 
         .animate-card-enter {
-            animation: cardEntrance 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            opacity: 0;
+            animation: cardEntrance 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .grid-wrapper {
@@ -183,16 +196,20 @@
         .detail-card-shell {
             box-shadow: 0 5px 0 var(--shadow-edge), 0 22px 46px rgba(0, 0, 0, 0.16);
             transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
             will-change: transform, opacity;
             transition: background-color 0.35s ease, border-color 0.35s ease;
         }
 
         @keyframes ambientDrift {
-            0%, 100% { transform: translate(0, 0) scale(1); }
-            50% { transform: translate(6px, -8px) scale(1.03); }
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(6px, -8px, 0) scale(1.03); }
         }
 
         .organic-blob {
+            will-change: transform;
             animation: ambientDrift 12s ease-in-out infinite;
         }
     </style>
@@ -486,16 +503,9 @@
         let lastPromptIndex = {};
         let seenDeckIndices = {};
         let isAnimating = false;
+        let animTimer = null;
         let soundEnabled = true;
-        let bedtimeMode = false;
         let audioCtx = null;
-
-        // Breathing Timer & Wake-Lock State (for 靜觀小練習)
-        let breathingInterval = null;
-        let breathingSecondsLeft = 30;
-        let isBreathingActive = false;
-        let lastBreathPhase = null;
-        let wakeLockSentinel = null;
 
         // DOM Elements
         const categoryGrid = document.getElementById("categoryGrid");
@@ -647,24 +657,24 @@
         /**
          * Render Minimalist Progress Dots for the Active Category Deck
          */
-        function renderDeckDots(categoryName) {
-            const items = DATABASE[categoryName] || [];
-            deckProgressDots.innerHTML = "";
-            if (items.length <= 1) return;
+        function clearAnimationLock(delay) {
+            if (animTimer) {
+                clearTimeout(animTimer);
+                animTimer = null;
+            }
+            animTimer = setTimeout(function () {
+                isAnimating = false;
+                animTimer = null;
+            }, delay);
+        }
 
-            const seen = seenDeckIndices[categoryName] || [];
-            const current = lastPromptIndex[categoryName];
-
-            for (let i = 0; i < items.length; i++) {
-                const dot = document.createElement("span");
-                const isCurrent = i === current;
-                const isSeen = seen.indexOf(i) !== -1;
-                dot.className = isCurrent
-                    ? "w-2 h-2 rounded-full bg-ink transition-all duration-300"
-                    : isSeen
-                        ? "w-1.5 h-1.5 rounded-full bg-borderWarm/75 transition-all duration-300"
-                        : "w-1.5 h-1.5 rounded-full bg-borderWarm/25 transition-all duration-300";
-                deckProgressDots.appendChild(dot);
+        function scheduleNextFrame(callback) {
+            if (typeof requestAnimationFrame === "function") {
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(callback);
+                });
+            } else {
+                setTimeout(callback, 16);
             }
         }
 
@@ -708,68 +718,6 @@
 
                 categoryGrid.appendChild(cardBtn);
             });
-        }
-
-        /**
-         * Breathing Timer Controls (Exclusive to 靜觀小練習)
-         */
-        function resetBreathingTimer() {
-            if (breathingInterval) {
-                clearInterval(breathingInterval);
-                breathingInterval = null;
-            }
-            isBreathingActive = false;
-            breathingSecondsLeft = 30;
-            breathingOuterRipple.classList.remove("breathing-ripple-active");
-            breathingHalo.classList.remove("breathing-ring-active");
-            breathingOrbitDot.classList.remove("breathing-orbit-active");
-            breathingProgressRing.style.strokeDashoffset = "0";
-            breathingStatusLabel.textContent = "靜心 30s";
-            breathingSubLabel.textContent = "輕按開始";
-        }
-
-        function toggleBreathingTimer() {
-            if (isBreathingActive) {
-                resetBreathingTimer();
-                return;
-            }
-            isBreathingActive = true;
-            breathingSecondsLeft = 30;
-            breathingOuterRipple.classList.add("breathing-ripple-active");
-            breathingHalo.classList.add("breathing-ring-active");
-            breathingOrbitDot.classList.remove("breathing-orbit-active");
-            void breathingOrbitDot.offsetWidth;
-            breathingOrbitDot.classList.add("breathing-orbit-active");
-            playMindfulTone("chime");
-
-            function updateRing() {
-                const totalCircumference = 263.9;
-                const progress = (30 - breathingSecondsLeft) / 30;
-                breathingProgressRing.style.strokeDashoffset = String(totalCircumference * progress);
-                breathingStatusLabel.textContent = breathingSecondsLeft + "s";
-                // 8-second rhythm: 4s inhale, 4s exhale
-                const phaseSec = (30 - breathingSecondsLeft) % 8;
-                breathingSubLabel.textContent = phaseSec < 4 ? "慢慢吸氣…" : "輕輕呼氣…";
-            }
-
-            updateRing();
-            breathingInterval = setInterval(function () {
-                breathingSecondsLeft -= 1;
-                if (breathingSecondsLeft <= 0) {
-                    clearInterval(breathingInterval);
-                    breathingInterval = null;
-                    isBreathingActive = false;
-                    breathingOuterRipple.classList.remove("breathing-ripple-active");
-                    breathingHalo.classList.remove("breathing-ring-active");
-                    breathingOrbitDot.classList.remove("breathing-orbit-active");
-                    breathingProgressRing.style.strokeDashoffset = "263.9";
-                    breathingStatusLabel.textContent = "完成";
-                    breathingSubLabel.textContent = "再做一次";
-                    playMindfulTone("bowl");
-                } else {
-                    updateRing();
-                }
-            }, 1000);
         }
 
         /**
@@ -830,7 +778,10 @@
          * Open View 2 with FLIP + 3D Horizontal Flip & Zoom-In Animation
          */
         function openCategoryCard(categoryObj, sourceCardEl) {
-            if (isAnimating) return;
+            if (!categoryObj || !sourceCardEl) return;
+            if (isAnimating) {
+                isAnimating = false;
+            }
             isAnimating = true;
             activeCategory = categoryObj;
             activeCardEl = sourceCardEl;
@@ -842,17 +793,22 @@
             populateDetailView(categoryObj);
 
             detailView.classList.remove("hidden");
+            detailBackdrop.style.transition = "none";
             detailBackdrop.style.opacity = "0";
+            detailBadgeContainer.style.transition = "opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
             detailBadgeContainer.style.opacity = "0";
-            detailBadgeContainer.style.transform = "translateY(8px)";
+            detailBadgeContainer.style.transform = "translate3d(0, 8px, 0)";
+            detailContentContainer.style.transition = "opacity 0.32s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
             detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translateY(12px)";
+            detailContentContainer.style.transform = "translate3d(0, 12px, 0)";
 
             const lastRect = detailCardWrapper.getBoundingClientRect();
-            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
-            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
-            const scaleX = firstRect.width / lastRect.width;
-            const scaleY = firstRect.height / lastRect.height;
+            const safeWidth = lastRect.width || window.innerWidth * 0.88;
+            const safeHeight = lastRect.height || window.innerHeight * 0.55;
+            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
+            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
+            const scaleX = Math.max(0.15, firstRect.width / safeWidth);
+            const scaleY = Math.max(0.15, firstRect.height / safeHeight);
 
             detailCardWrapper.style.transition = "none";
             detailCardWrapper.style.transform =
@@ -861,104 +817,128 @@
 
             detailCardWrapper.getBoundingClientRect();
 
-            requestAnimationFrame(function () {
-                detailBackdrop.style.transition = "opacity 0.48s ease";
+            scheduleNextFrame(function () {
+                detailBackdrop.style.transition = "opacity 0.42s ease";
                 detailBackdrop.style.opacity = "1";
 
                 detailCardWrapper.style.transition =
-                    "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease";
+                    "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease";
                 detailCardWrapper.style.transform = "translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)";
                 detailCardWrapper.style.opacity = "1";
 
                 setTimeout(function () {
                     detailBadgeContainer.style.opacity = "1";
-                    detailBadgeContainer.style.transform = "translateY(0)";
-                }, 230);
+                    detailBadgeContainer.style.transform = "translate3d(0, 0, 0)";
+                }, 190);
 
                 setTimeout(function () {
                     detailContentContainer.style.opacity = "1";
-                    detailContentContainer.style.transform = "translateY(0)";
-                }, 310);
+                    detailContentContainer.style.transform = "translate3d(0, 0, 0)";
+                }, 260);
             });
 
-            setTimeout(function () {
-                isAnimating = false;
-            }, 680);
+            clearAnimationLock(600);
         }
 
         /**
          * Close View 2 and Flip-Zoom Back into the Original Grid Tile
          */
         function closeDetailCard() {
-            if (isAnimating || !activeCardEl) return;
+            if (detailView.classList.contains("hidden")) return;
+            if (isAnimating) {
+                isAnimating = false;
+            }
             isAnimating = true;
             triggerHaptic(10);
 
-            const firstRect = activeCardEl.getBoundingClientRect();
+            const fallbackTile = activeCategory
+                ? categoryGrid.querySelector('[data-category="' + activeCategory.id + '"]')
+                : categoryGrid.firstElementChild;
+            const targetTile = (activeCardEl && activeCardEl.isConnected) ? activeCardEl : fallbackTile;
             const lastRect = detailCardWrapper.getBoundingClientRect();
+            const safeWidth = lastRect.width || window.innerWidth * 0.88;
+            const safeHeight = lastRect.height || window.innerHeight * 0.55;
 
-            const deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
-            const deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
-            const scaleX = firstRect.width / lastRect.width;
-            const scaleY = firstRect.height / lastRect.height;
+            let deltaX = 0;
+            let deltaY = 48;
+            let scaleX = 0.45;
+            let scaleY = 0.45;
 
+            if (targetTile) {
+                const firstRect = targetTile.getBoundingClientRect();
+                deltaX = (firstRect.left + firstRect.width / 2) - (lastRect.left + safeWidth / 2);
+                deltaY = (firstRect.top + firstRect.height / 2) - (lastRect.top + safeHeight / 2);
+                scaleX = Math.max(0.15, firstRect.width / safeWidth);
+                scaleY = Math.max(0.15, firstRect.height / safeHeight);
+            }
+
+            detailBadgeContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
             detailBadgeContainer.style.opacity = "0";
-            detailBadgeContainer.style.transform = "translateY(6px)";
+            detailBadgeContainer.style.transform = "translate3d(0, 6px, 0)";
+            detailContentContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
             detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translateY(8px)";
+            detailContentContainer.style.transform = "translate3d(0, 8px, 0)";
 
-            detailBackdrop.style.transition = "opacity 0.42s ease";
+            detailBackdrop.style.transition = "opacity 0.36s ease";
             detailBackdrop.style.opacity = "0";
 
             detailCardWrapper.style.transition =
-                "transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease";
+                "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease";
             detailCardWrapper.style.transform =
                 "translate3d(" + deltaX + "px, " + deltaY + "px, 0) scale(" + scaleX + ", " + scaleY + ") rotateY(180deg)";
             detailCardWrapper.style.opacity = "0";
+
+            clearAnimationLock(520);
 
             setTimeout(function () {
                 detailView.classList.add("hidden");
                 detailCardWrapper.style.transition = "none";
                 detailCardWrapper.style.transform = "";
                 detailCardWrapper.style.opacity = "";
+                detailBackdrop.style.transition = "";
+                detailBackdrop.style.opacity = "";
                 activeCategory = null;
+                activeCardEl = null;
                 isAnimating = false;
-            }, 560);
+            }, 520);
         }
 
         /**
          * Draw Another Random Prompt from the Active Category
          */
         function shuffleCurrentCategory() {
-            if (!activeCategory || isAnimating) return;
+            if (!activeCategory) return;
             const items = DATABASE[activeCategory.id] || [];
             if (items.length <= 1) return;
 
             triggerHaptic(12);
             playMindfulTone("tap");
 
-            detailContentContainer.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+            detailContentContainer.style.transition = "opacity 0.18s ease, transform 0.18s ease";
             detailContentContainer.style.opacity = "0";
-            detailContentContainer.style.transform = "translateY(8px) scale(0.98)";
+            detailContentContainer.style.transform = "translate3d(0, 8px, 0) scale(0.98)";
 
             setTimeout(function () {
+                if (!activeCategory) return;
                 populateDetailView(activeCategory);
-                detailContentContainer.style.transform = "translateY(-8px) scale(0.98)";
+                detailContentContainer.style.transition = "none";
+                detailContentContainer.style.transform = "translate3d(0, -8px, 0) scale(0.98)";
                 detailContentContainer.getBoundingClientRect();
 
-                requestAnimationFrame(function () {
-                    detailContentContainer.style.transition = "opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+                scheduleNextFrame(function () {
+                    detailContentContainer.style.transition = "opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
                     detailContentContainer.style.opacity = "1";
-                    detailContentContainer.style.transform = "translateY(0) scale(1)";
+                    detailContentContainer.style.transform = "translate3d(0, 0, 0) scale(1)";
                 });
-            }, 190);
+            }, 180);
         }
 
         /**
          * Random Surprise Pick across all 9 Categories
          */
         function triggerRandomSurprise() {
-            if (isAnimating || !detailView.classList.contains("hidden")) return;
+            if (!detailView.classList.contains("hidden")) return;
+            isAnimating = false;
             const randomIdx = Math.floor(Math.random() * CATEGORIES.length);
             const chosenCat = CATEGORIES[randomIdx];
             const cardBtn = categoryGrid.querySelector('[data-category="' + chosenCat.id + '"]');
@@ -979,7 +959,7 @@
         }, { passive: true });
 
         detailCardBox.addEventListener("touchend", function (e) {
-            if (e.changedTouches.length !== 1 || isAnimating) return;
+            if (e.changedTouches.length !== 1) return;
             const deltaX = e.changedTouches[0].clientX - touchStartX;
             const deltaY = e.changedTouches[0].clientY - touchStartY;
             const absX = Math.abs(deltaX);
